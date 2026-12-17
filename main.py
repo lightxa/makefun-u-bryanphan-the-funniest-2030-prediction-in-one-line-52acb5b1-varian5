@@ -1,33 +1,45 @@
-"""One funny, realistic, wholesome 2030 prediction in a single line.
+"""A tiny deterministic forecast for a very guarded calendar."""
 
-The forecast stays in ordinary office life: an AI calendar that can
-decline meetings and guard lunch is a small step from tools people
-already use. The counted meetings make it specific, and the quoted
-event title at the very end carries the punchline.
-"""
-
-import os
-
-ENTRY = (
-    "In 2030, my AI calendar will decline 9 meetings, protect my lunch, "
-    "and schedule the week's bravest event: 'actually doing the work.'"
-)
+from pathlib import Path
 
 
-def write_entry(path: str) -> None:
-    parent = os.path.dirname(os.path.abspath(path))
-    os.makedirs(parent, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(ENTRY)
+class CalendarForecast:
+    """Assemble the prediction from its three calendar decisions."""
+
+    year = 2030
+    declined_meetings = 9
+
+    def clauses(self):
+        opening = f"In {self.year}, my AI calendar will"
+        refusals = f"decline {self.declined_meetings} meetings"
+        protection = "protect my lunch"
+        brave_event = "schedule the week's bravest event: 'actually doing the work.'"
+        return opening, refusals, protection, brave_event
+
+    def render(self):
+        opening, refusals, protection, brave_event = self.clauses()
+        return f"{opening} {refusals}, {protection}, and {brave_event}"
 
 
-def main() -> None:
-    assert 1 <= len(ENTRY) <= 160, len(ENTRY)
-    assert "\n" not in ENTRY
+def destination():
+    """Return the harness output path, with a local fallback for testing."""
+    primary = Path("/output/entry.txt")
     try:
-        write_entry("/output/entry.txt")
+        primary.parent.mkdir(parents=True, exist_ok=True)
     except OSError:
-        write_entry(os.path.join(os.getcwd(), "entry.txt"))
+        fallback = Path("output/entry.txt")
+        fallback.parent.mkdir(parents=True, exist_ok=True)
+        return fallback
+    return primary
+
+
+def main():
+    line = CalendarForecast().render()
+    if not 1 <= len(line) <= 160:
+        raise ValueError("prediction must fit within 160 characters")
+    if "\n" in line or not line.strip():
+        raise ValueError("prediction must be one non-empty line")
+    destination().write_text(line + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
